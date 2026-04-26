@@ -1,0 +1,5 @@
+# AVD-DS-0002: USER command absent from Dockerfile — intentional.
+# The entrypoint runs as root solely to apply iptables rules (requires NET_ADMIN/NET_RAW).
+# All interactive SSH sessions are dropped to the non-root 'agent' user (UID 1001) by sshd.
+# Adding USER agent would prevent the firewall from running at container startup.
+AVD-DS-0002

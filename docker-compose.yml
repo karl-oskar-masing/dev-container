@@ -1,0 +1,47 @@
+services:
+  ai-dev:
+    image: karloskarmasing/ai-dev-container:2026-04-26
+    build:
+      context: .
+      args:
+        VERSION: "2026-04-26"
+    # Kernel-level isolation: drop all caps, add back only what the firewall needs
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN   # iptables rule management
+      - NET_RAW     # iptables raw socket access
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      # Replace with your project path before first run:
+      #   cp ~/.ssh/id_ed25519.pub ./authorized_keys && chmod 600 ./authorized_keys
+      #   then set COMPOSE_PROJECT_NAME or edit the volume name below
+      - /path/to/project:/workspace:z
+      # SSH public key(s) — read-only, never bake credentials into the image
+      - ./authorized_keys:/home/agent/.ssh/authorized_keys:ro
+      # Agent state (CLI auth, MCP tokens) — survives container restarts
+      - agent-state:/agent-state
+      # Agent cache (uv, npm, Python downloads)
+      - agent-cache:/agent-cache
+      # Docker socket — opt-in, enables docker builds inside the container.
+      # CAUTION: grants near-host-root access; only enable in trusted dev environments.
+      # - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "2222:22"
+    # Inject API keys from host environment — never hardcode or write to disk.
+    # All container processes can read all three keys; see docs/extending.md for
+    # compartmentalized alternatives using per-tool wrapper env files.
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      # Add project-specific egress hosts without modifying the image:
+      #   EXTRA_ALLOWED_HOSTS: "my-registry.example.com,private-git.example.com"
+    restart: unless-stopped
+
+# Named volumes ensure agent state and cache persist across `docker compose down/up`
+# and perform well on all host OSs. To wipe all auth state: docker volume rm <project>_agent-state
+volumes:
+  agent-state:
+  agent-cache:

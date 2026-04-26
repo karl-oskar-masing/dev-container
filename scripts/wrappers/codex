@@ -1,0 +1,7 @@
+#!/bin/bash
+export HOME="/agent-state/codex"
+export XDG_CONFIG_HOME="/agent-state/codex/.config"
+export XDG_DATA_HOME="/agent-state/codex/.local/share"
+export XDG_CACHE_HOME="/agent-cache/codex"
+mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
+exec /usr/local/lib/agent-cli-bin/codex "$@"

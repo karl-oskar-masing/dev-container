@@ -1,0 +1,170 @@
+schemaVersion: 2.0.0
+
+commandTests:
+  - name: "agent user exists with UID 1001"
+    command: "id"
+    args: ["-u", "agent"]
+    expectedOutput: ["1001"]
+    exitCode: 0
+
+  - name: "sudo is absent"
+    command: "bash"
+    args: ["-c", "which sudo || true"]
+    expectedOutput: ["^$"]
+    exitCode: 0
+
+  - name: "claude wrapper is on PATH"
+    command: "which"
+    args: ["claude"]
+    exitCode: 0
+
+  - name: "codex wrapper is on PATH"
+    command: "which"
+    args: ["codex"]
+    exitCode: 0
+
+  - name: "gemini wrapper is on PATH"
+    command: "which"
+    args: ["gemini"]
+    exitCode: 0
+
+  - name: "claude wrapper sets isolated HOME"
+    command: "grep"
+    args: ["-q", "agent-state/claude", "/usr/local/share/ai-dev-container/wrappers/claude"]
+    exitCode: 0
+
+  - name: "codex wrapper sets isolated HOME"
+    command: "grep"
+    args: ["-q", "agent-state/codex", "/usr/local/share/ai-dev-container/wrappers/codex"]
+    exitCode: 0
+
+  - name: "gemini wrapper sets isolated HOME"
+    command: "grep"
+    args: ["-q", "agent-state/gemini", "/usr/local/share/ai-dev-container/wrappers/gemini"]
+    exitCode: 0
+
+  - name: "sshd binary present"
+    command: "test"
+    args: ["-x", "/usr/sbin/sshd"]
+    exitCode: 0
+
+  - name: "iptables available"
+    command: "which"
+    args: ["iptables"]
+    exitCode: 0
+
+  - name: "SSH root login disabled"
+    command: "grep"
+    args: ["PermitRootLogin no", "/etc/ssh/sshd_config"]
+    exitCode: 0
+
+  - name: "SSH password auth disabled"
+    command: "grep"
+    args: ["PasswordAuthentication no", "/etc/ssh/sshd_config"]
+    exitCode: 0
+
+  - name: "uv available"
+    command: "which"
+    args: ["uv"]
+    exitCode: 0
+
+  - name: "jq available"
+    command: "which"
+    args: ["jq"]
+    exitCode: 0
+
+  - name: "ripgrep available"
+    command: "which"
+    args: ["rg"]
+    exitCode: 0
+
+  - name: "build-essential present (gcc)"
+    command: "which"
+    args: ["gcc"]
+    exitCode: 0
+
+  - name: "Python 3.12 pre-installed via uv"
+    command: "bash"
+    args: ["-c", "UV_PYTHON_INSTALL_DIR=/opt/uv-python uv run --python 3.12 python --version"]
+    expectedOutput: ["Python 3.12"]
+    exitCode: 0
+
+  - name: "init.d/00-firewall.sh present and executable"
+    command: "test"
+    args: ["-x", "/usr/local/share/ai-dev-container/init.d/00-firewall.sh"]
+    exitCode: 0
+
+  - name: "init.d/10-cleanup-loop.sh present and executable"
+    command: "test"
+    args: ["-x", "/usr/local/share/ai-dev-container/init.d/10-cleanup-loop.sh"]
+    exitCode: 0
+
+fileExistenceTests:
+  - name: "/workspace directory exists"
+    path: "/workspace"
+    shouldExist: true
+
+  - name: "entrypoint script present"
+    path: "/usr/local/share/ai-dev-container/entrypoint.sh"
+    shouldExist: true
+    permissions: "-rwxr-xr-x"
+
+  - name: "firewall script present"
+    path: "/usr/local/share/ai-dev-container/firewall.sh"
+    shouldExist: true
+    permissions: "-rwxr-xr-x"
+
+  - name: "shell hardening script linked into profile.d"
+    path: "/etc/profile.d/99-harden.sh"
+    shouldExist: true
+
+  - name: "agent .ssh directory exists"
+    path: "/home/agent/.ssh"
+    shouldExist: true
+
+  - name: "/agent-state/claude exists"
+    path: "/agent-state/claude"
+    shouldExist: true
+
+  - name: "/agent-state/codex exists"
+    path: "/agent-state/codex"
+    shouldExist: true
+
+  - name: "/agent-state/gemini exists"
+    path: "/agent-state/gemini"
+    shouldExist: true
+
+  - name: "/agent-state/mcp exists"
+    path: "/agent-state/mcp"
+    shouldExist: true
+
+  - name: "/agent-cache exists"
+    path: "/agent-cache"
+    shouldExist: true
+
+  - name: "original claude binary in agent-cli-bin"
+    path: "/usr/local/lib/agent-cli-bin/claude"
+    shouldExist: true
+
+  - name: "original codex binary in agent-cli-bin"
+    path: "/usr/local/lib/agent-cli-bin/codex"
+    shouldExist: true
+
+  - name: "original gemini binary in agent-cli-bin"
+    path: "/usr/local/lib/agent-cli-bin/gemini"
+    shouldExist: true
+
+  - name: "wrappers directory present"
+    path: "/usr/local/share/ai-dev-container/wrappers"
+    shouldExist: true
+
+  - name: "init.d directory present"
+    path: "/usr/local/share/ai-dev-container/init.d"
+    shouldExist: true
+
+  - name: "/opt/uv-python Python install dir exists"
+    path: "/opt/uv-python"
+    shouldExist: true
+
+metadataTest:
+  exposedPorts: ["22"]
