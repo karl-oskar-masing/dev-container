@@ -5,6 +5,24 @@ Versioning is date-based (`YYYY-MM-DD`). Docker Hub: `karloskarmasing/ai-dev-con
 
 ---
 
+## [2026-05-09]
+
+### Updated
+- **AI CLI versions**: Claude Code 2.1.119 → 2.1.138, Codex 0.125.0 → 0.130.0, Gemini CLI 0.39.1 → 0.41.2
+- **uv 0.11.7 → 0.11.12**: fixes GHSA-82j2-j2ch-gfr8 (rustls-webpki DoS via malformed CRL BIT STRING, HIGH)
+
+### Security
+- **CVE-2026-31431** (`linux-libc-dev`): no fix available upstream; added to `.trivyignore`. Package provides kernel headers only — the host kernel runs in the container, not this package's code.
+
+### AI CLI versions
+| CLI | npm package | version |
+|-----|-------------|---------|
+| Claude Code | `@anthropic-ai/claude-code` | 2.1.138 |
+| Codex | `@openai/codex` | 0.130.0 |
+| Gemini CLI | `@google/gemini-cli` | 0.41.2 |
+
+---
+
 ## [2026-04-26]
 
 ### Added

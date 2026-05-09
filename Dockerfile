@@ -1,15 +1,15 @@
 # ARG must be in global scope to be usable in FROM
-ARG UV_VERSION=0.11.7
+ARG UV_VERSION=0.11.12
 
 # uv — pinned multi-stage copy; ARG substitution only works in FROM, not COPY --from
 FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv-bin
 
 FROM ubuntu:24.04
 
-ARG VERSION=2026-04-26
-ARG CLAUDE_CODE_VERSION=2.1.119
-ARG CODEX_VERSION=0.125.0
-ARG GEMINI_CLI_VERSION=0.39.1
+ARG VERSION=2026-05-09
+ARG CLAUDE_CODE_VERSION=2.1.138
+ARG CODEX_VERSION=0.130.0
+ARG GEMINI_CLI_VERSION=0.41.2
 
 LABEL org.opencontainers.image.version="${VERSION}"
 LABEL org.opencontainers.image.title="ai-dev-container"
