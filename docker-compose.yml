@@ -1,10 +1,10 @@
 services:
   ai-dev:
-    image: karloskarmasing/ai-dev-container:2026-04-26
+    image: karloskarmasing/ai-dev-container:2026-05-09
     build:
       context: .
       args:
-        VERSION: "2026-04-26"
+        VERSION: "2026-05-09"
     # Kernel-level isolation: drop all caps, add back only what the firewall needs
     cap_drop:
       - ALL
