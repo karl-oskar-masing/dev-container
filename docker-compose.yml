@@ -29,15 +29,17 @@ services:
       # - /var/run/docker.sock:/var/run/docker.sock
     ports:
       - "2222:22"
-    # Inject API keys from host environment — never hardcode or write to disk.
-    # All container processes can read all three keys; see docs/extending.md for
-    # compartmentalized alternatives using per-tool wrapper env files.
     environment:
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      # Primary auth: subscription login (run `claude auth login`, `codex login`, `gemini auth login`
+      # after first SSH — tokens are saved in the agent-state volume and persist across restarts).
+      #
+      # API key fallback: inject from host env if you prefer key-based auth instead.
+      # - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      # - OPENAI_API_KEY=${OPENAI_API_KEY}
+      # - GEMINI_API_KEY=${GEMINI_API_KEY}
+      #
       # Add project-specific egress hosts without modifying the image:
-      #   EXTRA_ALLOWED_HOSTS: "my-registry.example.com,private-git.example.com"
+      # - EXTRA_ALLOWED_HOSTS=my-registry.example.com,private-git.example.com
     restart: unless-stopped
 
 # Named volumes ensure agent state and cache persist across `docker compose down/up`

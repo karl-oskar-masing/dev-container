@@ -32,26 +32,37 @@ Projects SSH into a running container and work inside `/workspace`. The image is
 ## Quick start
 
 ```bash
-# Copy your SSH public key
+# 1. Copy your SSH public key
 cp ~/.ssh/id_ed25519.pub ./authorized_keys
 chmod 600 ./authorized_keys
 
-# Set your API keys and start
-export ANTHROPIC_API_KEY=sk-ant-...
-export OPENAI_API_KEY=sk-...
-export GEMINI_API_KEY=...
+# 2. Point /workspace at your project (edit docker-compose.yml)
+#    volumes:
+#      - /path/to/your/project:/workspace:z
 
+# 3. Start the container
 docker compose up -d
 
-# SSH in as the agent user
+# 4. SSH in and authenticate each CLI once — tokens persist in the agent-state volume
 ssh -p 2222 agent@localhost
+claude auth login   # Claude Code (subscription)
+codex login         # Codex (subscription)
+gemini auth login   # Gemini CLI (subscription)
 ```
+
+Authentication tokens are saved to `/agent-state/<cli>` via the wrapper scripts and survive `docker compose down/up`. You only need to log in once per named volume.
 
 Your project is available at `/workspace` inside the container.
 
 ## CLI wrappers
 
-Each AI CLI (`claude`, `codex`, `gemini`) is wrapped by a script that redirects `HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, and `XDG_CACHE_HOME` to `/agent-state/<cli>`. This keeps auth tokens and config isolated from `/workspace` and from each other.
+Each AI CLI (`claude`, `codex`, `gemini`) is wrapped by a script that redirects `HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, and `XDG_CACHE_HOME` to `/agent-state/<cli>`. This means:
+
+- Subscription auth tokens are stored in the named volume, not in `/workspace`
+- Each CLI's config is fully isolated from the others
+- Tokens survive container restarts as long as the volume exists (`docker volume rm <project>_agent-state` to reset)
+
+If you prefer API key auth, set `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `GEMINI_API_KEY` in the environment (see `docker-compose.yml`).
 
 ## Extending the image
 
