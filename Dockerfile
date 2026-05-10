@@ -6,7 +6,7 @@ FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv-bin
 
 FROM ubuntu:24.04
 
-ARG VERSION=2026-05-10
+ARG VERSION=2026-05-11
 ARG CLAUDE_CODE_VERSION=2.1.138
 ARG CODEX_VERSION=0.130.0
 ARG GEMINI_CLI_VERSION=0.41.2
@@ -18,6 +18,10 @@ LABEL org.opencontainers.image.description="Project-agnostic AI-first dev contai
 ENV DEBIAN_FRONTEND=noninteractive
 # Shared Python install dir — all processes (including CLI wrappers) inherit this.
 ENV UV_PYTHON_INSTALL_DIR=/opt/uv-python
+# Default project venv location — deliberately OFF the bind-mounted /workspace,
+# so `uv sync`/`uv run`/`mkvenv` never collide with a host venv at ./.venv (whose
+# interpreter symlink would dangle in here). Overridable per-invocation.
+ENV UV_PROJECT_ENVIRONMENT=/home/agent/.venv
 
 COPY --from=uv-bin /uv /uvx /usr/local/bin/
 
@@ -55,10 +59,14 @@ RUN npm install -g \
     @openai/codex@${CODEX_VERSION} \
     @google/gemini-cli@${GEMINI_CLI_VERSION}
 
-# Move CLI binaries aside so wrapper scripts can shadow them at /usr/local/bin/
+# Move CLI binaries aside so wrapper scripts can shadow them at /usr/local/bin/.
+# npm's launchers in /usr/bin are *relative* symlinks (../lib/node_modules/...);
+# moving them verbatim would dangle, so resolve to the real target and relink.
 RUN mkdir -p /usr/local/lib/agent-cli-bin \
     && for cmd in claude codex gemini; do \
-        mv "$(which $cmd)" /usr/local/lib/agent-cli-bin/; \
+        target="$(readlink -f "$(command -v "$cmd")")"; \
+        rm "$(command -v "$cmd")"; \
+        ln -s "$target" "/usr/local/lib/agent-cli-bin/$cmd"; \
        done
 
 # Non-root agent user (UID 1001)
@@ -88,11 +96,15 @@ RUN mkdir -p /workspace && chown agent:agent /workspace
 
 # Runtime scripts
 COPY scripts/ /usr/local/share/ai-dev-container/
-RUN chmod 755 /usr/local/share/ai-dev-container/*.sh \
+RUN chmod 755 /usr/local/share/ai-dev-container/*.sh /usr/local/share/ai-dev-container/mkvenv \
     && find /usr/local/share/ai-dev-container/init.d -name "*.sh" -exec chmod 755 {} \; \
     && find /usr/local/share/ai-dev-container/wrappers -type f -exec chmod 755 {} \; \
     # Shell hardening profile
     && ln -s /usr/local/share/ai-dev-container/harden-shell.sh /etc/profile.d/99-harden.sh \
+    # Auto-activate the project venv ($UV_PROJECT_ENVIRONMENT) for login shells
+    && ln -s /usr/local/share/ai-dev-container/venv-activate.sh /etc/profile.d/zz-venv.sh \
+    # `mkvenv` helper on PATH
+    && ln -s /usr/local/share/ai-dev-container/mkvenv /usr/local/bin/mkvenv \
     # CLI wrapper symlinks shadow the moved npm binaries
     && ln -s /usr/local/share/ai-dev-container/wrappers/claude  /usr/local/bin/claude \
     && ln -s /usr/local/share/ai-dev-container/wrappers/codex   /usr/local/bin/codex \

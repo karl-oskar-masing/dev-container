@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-VERSION="2026-05-10"
+VERSION="2026-05-11"
 IMAGE="karloskarmasing/ai-dev-container"
 
 docker build \

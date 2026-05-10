@@ -1,0 +1,41 @@
+#!/bin/bash
+# mkvenv — create the container-local Python virtualenv.
+#
+# The venv lives at $UV_PROJECT_ENVIRONMENT (default /home/agent/.venv), which is
+# OFF the bind-mounted /workspace. This avoids the classic trap: a venv at
+# ./.venv created on the host gets dragged into the container by the bind mount,
+# where its `bin/python` symlink points at a host path that doesn't exist (and
+# the Python versions usually differ anyway).
+#
+# Usage:
+#   cd /workspace && mkvenv          # create venv; if pyproject.toml/setup.py is
+#                                    # in the cwd, install it editable too
+#   mkvenv --bare                    # just create the empty venv
+#
+# `uv sync` / `uv run` already target $UV_PROJECT_ENVIRONMENT without this; mkvenv
+# is for the plain-venv / `uv pip install -e .` workflow. New login shells
+# auto-activate the venv once it exists.
+set -euo pipefail
+
+VENV="${UV_PROJECT_ENVIRONMENT:-/home/agent/.venv}"
+bare=0
+[ "${1:-}" = "--bare" ] && bare=1
+
+if [ -x "$VENV/bin/python" ]; then
+    echo "mkvenv: reusing $VENV ($("$VENV/bin/python" --version 2>&1))"
+else
+    echo "mkvenv: creating $VENV"
+    uv venv "$VENV"
+fi
+
+if [ "$bare" -eq 0 ] && { [ -f pyproject.toml ] || [ -f setup.py ]; }; then
+    echo "mkvenv: installing $PWD (editable) into $VENV"
+    VIRTUAL_ENV="$VENV" uv pip install -e .
+fi
+
+cat <<EOF
+mkvenv: done.
+  activate now:  source "$VENV/bin/activate"
+  or just run:   "$VENV/bin/python" ...
+  (a fresh \`docker exec ... bash -l\` auto-activates it)
+EOF

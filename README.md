@@ -61,12 +61,28 @@ Each AI CLI (`claude`, `codex`, `gemini`) is wrapped by a script that redirects 
 
 If you prefer API key auth, set `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `GEMINI_API_KEY` in the environment (see `docker-compose.yml`).
 
+## Python projects
+
+Don't put the project venv at `<repo>/.venv` — that path is inside the bind-mounted `/workspace`, so a venv created on the host shows up in here with an interpreter symlink pointing at a host path that doesn't exist (and the Python version usually differs). The image steers you away from that:
+
+- `UV_PROJECT_ENVIRONMENT=/home/agent/.venv` is set image-wide, so `uv sync` / `uv run` / `uv add` put the venv there automatically.
+- `mkvenv` (on `PATH`) creates that venv for the plain-`venv` workflow; run it from your project dir and it also does `uv pip install -e .` if a `pyproject.toml`/`setup.py` is present. `mkvenv --bare` skips the install.
+- Login shells (`bash -l`) auto-activate the venv once it exists, so `python`/`pip` resolve to it.
+
+```bash
+cd /workspace
+mkvenv                       # create venv at /home/agent/.venv (+ editable install)
+python -m yourpackage ...    # auto-activated in new login shells
+```
+
+The venv lives outside the named volumes, so it's recreated after `docker compose down` — `mkvenv` again; it's fast because the uv package cache is on the `agent-cache` volume.
+
 ## Extending the image
 
 The `init.d/` hook directory lets derived images extend startup without forking `entrypoint.sh`:
 
 ```dockerfile
-FROM karloskarmasing/ai-dev-container:2026-05-10
+FROM karloskarmasing/ai-dev-container:2026-05-11
 
 COPY scripts/init.d/20-my-setup.sh /usr/local/share/ai-dev-container/init.d/
 RUN chmod 755 /usr/local/share/ai-dev-container/init.d/20-my-setup.sh

@@ -5,6 +5,23 @@ Versioning is date-based (`YYYY-MM-DD`). Docker Hub: `karloskarmasing/ai-dev-con
 
 ---
 
+## [2026-05-11]
+
+### Fixed
+- **AI CLIs were unrunnable** (`claude`/`codex`/`gemini` → `No such file or directory`). The "move CLI binaries aside" step `mv`'d npm's launchers out of `/usr/bin`, but those launchers are *relative* symlinks (`../lib/node_modules/...`); after the move they resolved to the non-existent `/usr/local/lib/node_modules/...`. Now the target is resolved with `readlink -f` and a fresh absolute symlink is created in `/usr/local/lib/agent-cli-bin/`.
+- **Container crash-looped on hardened hosts.** Two unconditional startup steps aborted the entrypoint (`set -e`):
+  - `init.d/00-firewall.sh` now wraps `firewall.sh` — if iptables can't manage the `filter` table (some AppArmor/seccomp profiles block it even with `NET_ADMIN`+`NET_RAW`), it logs a warning and continues with unrestricted egress instead of crashing. (This logic previously had to be patched in per-project; it now lives in the base image.)
+  - `entrypoint.sh`'s bounding-set drop is now best-effort — if `CAP_SETPCAP` isn't available it warns and falls through to `sleep infinity` rather than exiting non-zero.
+
+### Changed
+- `entrypoint.sh` now drops `cap_setpcap` (last, after `cap_net_admin`/`cap_net_raw`) from the bounding set, and `docker-compose.yml` adds `SETPCAP` to `cap_add`. The previous config (`cap_drop: ALL` + only `NET_ADMIN`/`NET_RAW`) could never actually perform the bounding-set drop — it lacked `CAP_SETPCAP` — so the documented "caps are dropped after the firewall runs" was aspirational. It now holds on runtimes that grant `SETPCAP`, and degrades to a warning on those that don't.
+
+### Added
+- **Project venv ergonomics.** `UV_PROJECT_ENVIRONMENT=/home/agent/.venv` is now set image-wide, so `uv sync` / `uv run` / `uv add` keep the project venv *off* the bind-mounted `/workspace` — avoiding the trap where a venv at `./.venv` created on the host gets dragged into the container with a dangling interpreter symlink (and usually the wrong Python version). New `mkvenv` helper on `PATH` does the same for the plain-`venv` / `uv pip install -e .` workflow, and a `/etc/profile.d/zz-venv.sh` auto-activates the venv for login shells once it exists.
+- Structure tests asserting each `/usr/local/lib/agent-cli-bin/<cli>` symlink resolves to an existing file (the old `fileExistenceTests` passed on dangling symlinks, which is how the CLI bug above shipped), plus tests for `mkvenv` on `PATH` and `UV_PROJECT_ENVIRONMENT` pointing outside `/workspace`.
+
+---
+
 ## [2026-05-10]
 
 ### Changed

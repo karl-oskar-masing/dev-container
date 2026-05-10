@@ -1,19 +1,22 @@
 services:
   ai-dev:
-    image: karloskarmasing/ai-dev-container:2026-05-10
+    image: karloskarmasing/ai-dev-container:2026-05-11
     build:
       context: .
       args:
-        VERSION: "2026-05-10"
+        VERSION: "2026-05-11"
     # Shell in:  docker compose exec -u agent ai-dev bash -l
     #            (the -l matters — it sources /etc/profile.d/99-harden.sh,
     #             which strips VS Code IPC env vars and sets the npm prefix)
-    # Kernel-level isolation: drop all caps, add back only what the firewall needs
+    # Kernel-level isolation: drop all caps, add back only what startup needs.
+    # The entrypoint drops all three from the bounding set once the firewall is
+    # up, so docker exec sessions get an empty capability set.
     cap_drop:
       - ALL
     cap_add:
       - NET_ADMIN   # iptables rule management
       - NET_RAW     # iptables raw socket access
+      - SETPCAP     # entrypoint uses it to shrink the bounding set, then drops it
     security_opt:
       - no-new-privileges:true
     init: true

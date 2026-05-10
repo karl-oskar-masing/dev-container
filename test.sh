@@ -4,7 +4,7 @@
 set -euo pipefail
 
 IMAGE="karloskarmasing/ai-dev-container"
-VERSION="2026-05-10"
+VERSION="2026-05-11"
 TAG="$IMAGE:$VERSION"
 REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
 
