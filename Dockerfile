@@ -6,7 +6,7 @@ FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv-bin
 
 FROM ubuntu:24.04
 
-ARG VERSION=2026-05-09
+ARG VERSION=2026-05-10
 ARG CLAUDE_CODE_VERSION=2.1.138
 ARG CODEX_VERSION=0.130.0
 ARG GEMINI_CLI_VERSION=0.41.2
@@ -22,14 +22,12 @@ ENV UV_PYTHON_INSTALL_DIR=/opt/uv-python
 COPY --from=uv-bin /uv /uvx /usr/local/bin/
 
 # System packages
-# openssh-server postinst runs ssh-keygen -A; delete those keys immediately so they
-# never persist in a layer — fresh keys are generated at runtime by init.d/05-ssh-keygen.sh
 # hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    openssh-server \
     curl \
     git \
     iptables \
+    libcap2-bin \
     ca-certificates \
     gnupg \
     procps \
@@ -43,7 +41,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ripgrep \
     libssl-dev \
     libffi-dev \
-    && rm -f /etc/ssh/ssh_host_* \
     && rm -rf /var/lib/apt/lists/*
 
 # Node.js 22 LTS
@@ -86,20 +83,6 @@ RUN mkdir -p /opt/uv-python && chown agent:agent /opt/uv-python
 # Pre-install Python 3.12 as agent user so runtime uv commands start fast
 RUN su -s /bin/bash -c "uv python install 3.12" agent
 
-# SSH: harden config; keys are generated at container startup (init.d/05-ssh-keygen.sh)
-RUN mkdir -p /var/run/sshd \
-    && sed -i \
-        -e 's|^#\?PermitRootLogin.*|PermitRootLogin no|' \
-        -e 's|^#\?PasswordAuthentication.*|PasswordAuthentication no|' \
-        -e 's|^#\?ChallengeResponseAuthentication.*|ChallengeResponseAuthentication no|' \
-        -e 's|^#\?UsePAM.*|UsePAM no|' \
-        /etc/ssh/sshd_config
-
-# SSH directory for agent (authorized_keys mounted at runtime — never baked in)
-RUN mkdir -p /home/agent/.ssh \
-    && chmod 700 /home/agent/.ssh \
-    && chown -R agent:agent /home/agent/.ssh
-
 # Workspace (project bind-mount target)
 RUN mkdir -p /workspace && chown agent:agent /workspace
 
@@ -114,7 +97,5 @@ RUN chmod 755 /usr/local/share/ai-dev-container/*.sh \
     && ln -s /usr/local/share/ai-dev-container/wrappers/claude  /usr/local/bin/claude \
     && ln -s /usr/local/share/ai-dev-container/wrappers/codex   /usr/local/bin/codex \
     && ln -s /usr/local/share/ai-dev-container/wrappers/gemini  /usr/local/bin/gemini
-
-EXPOSE 22
 
 ENTRYPOINT ["/usr/local/share/ai-dev-container/entrypoint.sh"]

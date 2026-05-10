@@ -13,9 +13,6 @@ iptables -P FORWARD DROP
 iptables -A INPUT  -i lo -j ACCEPT
 iptables -A OUTPUT -o lo -j ACCEPT
 
-# Inbound SSH (mapped port 2222 → 22 via docker-compose)
-iptables -A INPUT -p tcp --dport 22 -j ACCEPT
-
 # Allow established/related (responses to outbound we initiated)
 iptables -A INPUT  -m state --state ESTABLISHED,RELATED -j ACCEPT
 iptables -A OUTPUT -m state --state ESTABLISHED,RELATED -j ACCEPT

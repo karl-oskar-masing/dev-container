@@ -4,7 +4,7 @@
 
 A hardened, project-agnostic base image for AI-driven development. Published to Docker Hub as [`karloskarmasing/ai-dev-container:<YYYY-MM-DD>`](https://hub.docker.com/r/karloskarmasing/ai-dev-container).
 
-Projects SSH into a running container and work inside `/workspace`. The image is intentionally lean — projects extend it by layering their own dependencies on top.
+Projects `docker exec` into a running container and work inside `/workspace`. The image is intentionally lean — projects extend it by layering their own dependencies on top.
 
 ## What's inside
 
@@ -23,28 +23,23 @@ Projects SSH into a running container and work inside `/workspace`. The image is
 ## Security model
 
 - **Non-root agent user** (UID/GID 1001) — `sudo` removed entirely from the image
-- **SSH only** — key-based auth; password auth, root login, and PAM all disabled
+- **No remote listener** — the container runs no daemon. You reach it with `docker exec`. For remote access, SSH to the *host* (e.g. via Tailscale) and `docker exec` there.
 - **Egress firewall** — iptables default-deny with an explicit domain allowlist (AI APIs, GitHub, npm, PyPI) resolved at startup; IPv6 fully blocked. Add project-specific hosts via `EXTRA_ALLOWED_HOSTS`
 - **VS Code IPC hardening** — dangerous env vars unset on every login so agents can't escape via a forwarded VS Code socket
-- **Runtime caps** — `cap_drop: ALL` with only `NET_ADMIN`/`NET_RAW` re-added (needed by iptables); `no-new-privileges: true`
-- **SSH host keys** — generated fresh at container startup, never baked into image layers
+- **Runtime caps** — `cap_drop: ALL` with only `NET_ADMIN`/`NET_RAW` re-added (needed by iptables); dropped from the bounding set after firewall setup so no `docker exec` session can raise them; `no-new-privileges: true`
 
 ## Quick start
 
 ```bash
-# 1. Copy your SSH public key
-cp ~/.ssh/id_ed25519.pub ./authorized_keys
-chmod 600 ./authorized_keys
-
-# 2. Point /workspace at your project (edit docker-compose.yml)
+# 1. Point /workspace at your project (edit docker-compose.yml)
 #    volumes:
 #      - /path/to/your/project:/workspace:z
 
-# 3. Start the container
+# 2. Start the container
 docker compose up -d
 
-# 4. SSH in and authenticate each CLI once — tokens persist in the agent-state volume
-ssh -p 2222 agent@localhost
+# 3. Get a shell and authenticate each CLI once — tokens persist in the agent-state volume
+docker compose exec -u agent ai-dev bash -l
 claude auth login   # Claude Code (subscription)
 codex login         # Codex (subscription)
 gemini auth login   # Gemini CLI (subscription)
@@ -53,6 +48,8 @@ gemini auth login   # Gemini CLI (subscription)
 Authentication tokens are saved to `/agent-state/<cli>` via the wrapper scripts and survive `docker compose down/up`. You only need to log in once per named volume.
 
 Your project is available at `/workspace` inside the container.
+
+*Need to reach this from another machine? SSH to the host (Tailscale works well) and run the `docker exec` there — the container has no SSH server of its own.*
 
 ## CLI wrappers
 
@@ -69,7 +66,7 @@ If you prefer API key auth, set `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `GEMINI
 The `init.d/` hook directory lets derived images extend startup without forking `entrypoint.sh`:
 
 ```dockerfile
-FROM karloskarmasing/ai-dev-container:2026-05-09
+FROM karloskarmasing/ai-dev-container:2026-05-10
 
 COPY scripts/init.d/20-my-setup.sh /usr/local/share/ai-dev-container/init.d/
 RUN chmod 755 /usr/local/share/ai-dev-container/init.d/20-my-setup.sh

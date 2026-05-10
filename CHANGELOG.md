@@ -5,6 +5,23 @@ Versioning is date-based (`YYYY-MM-DD`). Docker Hub: `karloskarmasing/ai-dev-con
 
 ---
 
+## [2026-05-10]
+
+### Changed
+- **Access model: `docker exec`, not SSH.** Removed the in-container OpenSSH server entirely. Reach the container with `docker compose exec -u agent ai-dev bash -l` (or `docker exec -u 1001 -it <name> bash -l`). For remote access, SSH to the host (e.g. via Tailscale) and `docker exec` there.
+- Entrypoint now runs the egress firewall and the `/tmp` socket-purge loop, drops `NET_ADMIN`/`NET_RAW` from the bounding capability set, then `exec`s `sleep infinity` (was `exec sshd -D`).
+- `docker-compose.yml` now sets `init: true`; removed the `2222:22` port mapping and the `authorized_keys` bind mount.
+
+### Removed
+- `openssh-server` package, `sshd_config` hardening, `/var/run/sshd`, `/home/agent/.ssh`, and `init.d/05-ssh-keygen.sh` (runtime host-key generation).
+- Inbound TCP 22 rule from the egress firewall.
+
+### Security
+- Because there is no sshd, the runtime no longer needs `SYS_CHROOT` / `SETUID` / `SETGID` / `CHOWN` / `AUDIT_WRITE` or `seccomp:unconfined` on hardened hosts. The default posture is back to `cap_drop: ALL` + `NET_ADMIN`/`NET_RAW` (firewall only), `no-new-privileges: true`, and the stock seccomp profile.
+- After the egress firewall is configured, `NET_ADMIN` and `NET_RAW` are dropped from the container bounding set via `capsh`. No subsequent process — including `docker exec` sessions running as root — can raise those capabilities. `docker compose exec -u agent` sessions have an empty effective capability set, verified by a structure test.
+
+---
+
 ## [2026-05-09]
 
 ### Updated

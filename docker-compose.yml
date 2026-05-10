@@ -1,10 +1,13 @@
 services:
   ai-dev:
-    image: karloskarmasing/ai-dev-container:2026-05-09
+    image: karloskarmasing/ai-dev-container:2026-05-10
     build:
       context: .
       args:
-        VERSION: "2026-05-09"
+        VERSION: "2026-05-10"
+    # Shell in:  docker compose exec -u agent ai-dev bash -l
+    #            (the -l matters — it sources /etc/profile.d/99-harden.sh,
+    #             which strips VS Code IPC env vars and sets the npm prefix)
     # Kernel-level isolation: drop all caps, add back only what the firewall needs
     cap_drop:
       - ALL
@@ -13,13 +16,10 @@ services:
       - NET_RAW     # iptables raw socket access
     security_opt:
       - no-new-privileges:true
+    init: true
     volumes:
       # Replace with your project path before first run:
-      #   cp ~/.ssh/id_ed25519.pub ./authorized_keys && chmod 600 ./authorized_keys
-      #   then set COMPOSE_PROJECT_NAME or edit the volume name below
       - /path/to/project:/workspace:z
-      # SSH public key(s) — read-only, never bake credentials into the image
-      - ./authorized_keys:/home/agent/.ssh/authorized_keys:ro
       # Agent state (CLI auth, MCP tokens) — survives container restarts
       - agent-state:/agent-state
       # Agent cache (uv, npm, Python downloads)
@@ -27,11 +27,9 @@ services:
       # Docker socket — opt-in, enables docker builds inside the container.
       # CAUTION: grants near-host-root access; only enable in trusted dev environments.
       # - /var/run/docker.sock:/var/run/docker.sock
-    ports:
-      - "2222:22"
     environment:
       # Primary auth: subscription login (run `claude auth login`, `codex login`, `gemini auth login`
-      # after first SSH — tokens are saved in the agent-state volume and persist across restarts).
+      # after first `docker exec` in — tokens are saved in the agent-state volume and persist across restarts).
       #
       # API key fallback: inject from host env if you prefer key-based auth instead.
       # - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}

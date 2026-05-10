@@ -43,24 +43,31 @@ commandTests:
     args: ["-q", "agent-state/gemini", "/usr/local/share/ai-dev-container/wrappers/gemini"]
     exitCode: 0
 
-  - name: "sshd binary present"
-    command: "test"
-    args: ["-x", "/usr/sbin/sshd"]
+  - name: "sshd is absent"
+    command: "bash"
+    args: ["-c", "command -v sshd || true"]
+    expectedOutput: ["^$"]
+    exitCode: 0
+
+  - name: "entrypoint drops NET_ADMIN and NET_RAW before sleeping"
+    command: "grep"
+    args: ["-q", "cap_net_admin,cap_net_raw", "/usr/local/share/ai-dev-container/entrypoint.sh"]
+    exitCode: 0
+
+  - name: "capsh available for capability drop"
+    command: "which"
+    args: ["capsh"]
+    exitCode: 0
+
+  - name: "no effective capabilities in this process"
+    command: "bash"
+    args: ["-c", "grep '^CapEff:' /proc/self/status | awk '{print $2}'"]
+    expectedOutput: ["^0+$"]
     exitCode: 0
 
   - name: "iptables available"
     command: "which"
     args: ["iptables"]
-    exitCode: 0
-
-  - name: "SSH root login disabled"
-    command: "grep"
-    args: ["PermitRootLogin no", "/etc/ssh/sshd_config"]
-    exitCode: 0
-
-  - name: "SSH password auth disabled"
-    command: "grep"
-    args: ["PasswordAuthentication no", "/etc/ssh/sshd_config"]
     exitCode: 0
 
   - name: "uv available"
@@ -118,10 +125,6 @@ fileExistenceTests:
     path: "/etc/profile.d/99-harden.sh"
     shouldExist: true
 
-  - name: "agent .ssh directory exists"
-    path: "/home/agent/.ssh"
-    shouldExist: true
-
   - name: "/agent-state/claude exists"
     path: "/agent-state/claude"
     shouldExist: true
@@ -165,6 +168,3 @@ fileExistenceTests:
   - name: "/opt/uv-python Python install dir exists"
     path: "/opt/uv-python"
     shouldExist: true
-
-metadataTest:
-  exposedPorts: ["22"]
